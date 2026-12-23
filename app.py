@@ -39,22 +39,24 @@ st.title("🤖 My AI Learning Assistant")
 st.caption("Powered by Python, Groq and GPT-OSS 20B")
 
 
-# ---------------------------------
-# 2. Load API key
-# ---------------------------------
 
 load_dotenv()
 
+
 api_key = os.getenv("GROQ_API_KEY")
 
+
 if not api_key:
-    st.error("API key not found. Please check your .env file.")
+    try:
+        api_key = st.secrets["GROQ_API_KEY"]
+    except (FileNotFoundError, KeyError):
+        api_key = None
+
+if not api_key:
+    st.error("API key not found. Please configure your secrets.")
     st.stop()
 
 
-# ---------------------------------
-# 3. Create secure Groq client
-# ---------------------------------
 
 @st.cache_resource
 def create_client(key):
@@ -86,9 +88,6 @@ if "messages" not in st.session_state:
     st.session_state.messages = create_initial_messages()
 
 
-# ---------------------------------
-# 5. Clear chat button
-# ---------------------------------
 
 if st.sidebar.button("Clear Chat"):
 
@@ -97,9 +96,6 @@ if st.sidebar.button("Clear Chat"):
     st.rerun()
 
 
-# ---------------------------------
-# 6. Download conversation history
-# ---------------------------------
 
 chat_messages = get_visible_messages(
     st.session_state.messages
@@ -118,9 +114,6 @@ st.sidebar.download_button(
 )
 
 
-# ---------------------------------
-# 7. Display previous messages
-# ---------------------------------
 
 for message in get_visible_messages(
     st.session_state.messages
@@ -130,9 +123,6 @@ for message in get_visible_messages(
         st.markdown(message["content"])
 
 
-# ---------------------------------
-# 8. Accept user input
-# ---------------------------------
 
 user_input = st.chat_input("Ask me anything...")
 
@@ -141,7 +131,7 @@ if user_input and user_input.strip():
 
     user_message = user_input.strip()
 
-    # Store user message
+  
     add_chat_message(
         st.session_state.messages,
         "user",
@@ -152,10 +142,7 @@ if user_input and user_input.strip():
         st.markdown(user_message)
 
 
-    # ---------------------------------
-    # 9. Generate AI response
-    # ---------------------------------
-
+  
     with st.chat_message("assistant"):
 
         with st.spinner("AI is thinking..."):
@@ -183,10 +170,6 @@ if user_input and user_input.strip():
 
                 st.markdown(bot_response)
 
-
-            # ---------------------------------
-            # 10. Handle API errors
-            # ---------------------------------
 
             except APITimeoutError:
 
